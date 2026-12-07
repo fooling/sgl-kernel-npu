@@ -5,6 +5,7 @@
 | 实现方式 | ARCH22 | ARCH35 |
 | --- | --- | --- |
 | ascendc | 支持 | 支持 |
+| cce | 不支持 | 支持 |
 | torch_native | 支持 | 支持 |
 
 ## 函数原型
@@ -52,7 +53,7 @@ def chunk_kda_fwd(
 | state_v_first | bool | 标量 | 默认 False；为 True 时，初始、最终和 chunk 状态的最后两维使用 [V,K]。 |
 | output_final_state | bool | 标量 | 默认 True；在返回元组的位置 1 返回最终状态。 |
 | output_gk / output_w / output_u / output_qg / output_kg / output_v_new / output_h | bool | 标量 | 默认均为 False；未请求的输出位置为 None，元组长度不变。 |
-| impl | str | auto / ascendc / torch_native | 仅限关键字传入；默认 auto 选择 ascendc。 |
+| impl | str | auto / ascendc / cce / torch_native | 仅限关键字传入；默认 auto 选择 ascendc。 |
 
 ## 返回值
 
@@ -69,6 +70,10 @@ def chunk_kda_fwd(
 ## ascendc
 
 支持 ARCH22 和 ARCH35。Q/K/V 使用 BF16，g 和 beta 分别支持 FP32 或 BF16；状态和中间输出布局见参数及返回值表。
+
+## cce
+
+仅支持 ARCH35（`dav-3510`），底层采用融合 FlashKDA CCE kernel（固定 `K == 128`、`V == 128`、`chunk_size == 64`）。支持 `BSND` / `BNSD` / `TND` / `NTD` 布局、分组 Q/K head（`HV % H == 0`）、packed `cu_seqlens`、`state_v_first` 两种状态排布、外部对数衰减门控、内部 `softplus` 与有界门控（`safe_gate=True`），以及用于前缀缓存 / chunked prefill 状态追踪的逐 chunk 进入状态（`output_h=True`，位置 10）。面向推理融合执行，返回 `(attn_out, final_state?, None, ..., h?)`，不支持返回反向训练中间张量（`output_gk/w/u/qg/kg/v_new=True`），且位置 3/4（`aqk_out`/`akk_out`）为 `None`。底层 `torch.ops.cce.flash_kda_fwd{,_out}` 还额外支持 BF16/FP32 `output_h` 以及单点 FP32 边界状态快照（`track_state` + `track_chunk_idx`）。
 
 ## torch_native
 

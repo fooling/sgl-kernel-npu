@@ -60,11 +60,16 @@ target_include_directories(sgl_kernel_npu PRIVATE
 target_link_libraries(sgl_kernel_npu PRIVATE ${TORCH_LIBRARIES})
 set_target_properties(sgl_kernel_npu PROPERTIES CXX_EXTENSIONS OFF
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
-# CCE launch stubs require the CANN runtime.
+# CCE launch stubs require the CANN runtime (and libascendc_runtime.a for AscendC/SIMD kernels).
 if(cce_operators)
     find_library(SGL_CCE_RUNTIME_LIBRARY runtime
         PATHS "${sdk}/lib64" NO_DEFAULT_PATH REQUIRED)
     target_link_libraries(sgl_kernel_npu PRIVATE "${SGL_CCE_RUNTIME_LIBRARY}")
+    find_library(SGL_CCE_ASCENDC_RUNTIME_LIBRARY NAMES libascendc_runtime.a ascendc_runtime
+        PATHS "${sdk}/lib64" NO_DEFAULT_PATH)
+    if(SGL_CCE_ASCENDC_RUNTIME_LIBRARY)
+        target_link_libraries(sgl_kernel_npu PRIVATE "${SGL_CCE_ASCENDC_RUNTIME_LIBRARY}")
+    endif()
 endif()
 # Only CANN adapters need the repository's installed vendor and nnopbase.
 target_include_directories(sgl_kernel_npu PRIVATE ${cann_includes})

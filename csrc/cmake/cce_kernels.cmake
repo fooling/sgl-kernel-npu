@@ -56,8 +56,17 @@ function(sgl_add_cce_kernels target)
             list(GET fields 3 definitions)
             string(REPLACE "," ";" definitions "${definitions}")
             list(TRANSFORM definitions PREPEND "-D")
+            get_property(extra_options GLOBAL PROPERTY
+                "SGL_OPERATOR_${id}_CCE_ARCH_${SGL_ARCH_VERSION}_${variant}_COMPILE_OPTIONS")
+            set(asc_includes)
+            if(IS_DIRECTORY "${ASCEND_CANN_PACKAGE_PATH}/asc/include")
+                list(APPEND asc_includes -isystem "${ASCEND_CANN_PACKAGE_PATH}/asc/include")
+            endif()
+            if(IS_DIRECTORY "${ASCEND_CANN_PACKAGE_PATH}/asc/impl")
+                list(APPEND asc_includes -isystem "${ASCEND_CANN_PACKAGE_PATH}/asc/impl")
+            endif()
             set(flags -std=c++17 --npu-arch=dav-3510 -O2 -Werror -fPIC -c
-                "-I${ASCEND_CANN_PACKAGE_PATH}/include" ${definitions})
+                "-I${ASCEND_CANN_PACKAGE_PATH}/include" ${asc_includes} ${definitions} ${extra_options})
             set(object "${cce_dir}/${id}-${variant}.o")
             # Track project headers conservatively without relying on mixed-mode depfile support.
             get_filename_component(op_root "${source}" DIRECTORY)

@@ -5,6 +5,7 @@
 | Implementation | ARCH22 | ARCH35 |
 | --- | --- | --- |
 | ascendc | Supported | Supported |
+| cce | Unsupported | Supported |
 | torch_native | Supported | Supported |
 
 ## Signature
@@ -52,7 +53,7 @@ Compute the fused Kimi Delta Attention (KDA) prefill pipeline with per-channel r
 | state_v_first | bool | scalar | Default False. Select [V,K] instead of [K,V] for initial/final/chunk state presentations. |
 | output_final_state | bool | scalar | Default True. Return final state in tuple slot 1. |
 | output_gk / output_w / output_u / output_qg / output_kg / output_v_new / output_h | bool | scalar | Each defaults to False; omitted outputs occupy None slots, without changing tuple length. |
-| impl | str | auto / ascendc / torch_native | Keyword-only; default auto selects ascendc. |
+| impl | str | auto / ascendc / cce / torch_native | Keyword-only; default auto selects ascendc. |
 
 ## Returns
 
@@ -69,6 +70,10 @@ Compute the fused Kimi Delta Attention (KDA) prefill pipeline with per-channel r
 ## ascendc
 
 Supports ARCH22 and ARCH35. Q/K/V use BF16; g and beta independently accept FP32 or BF16. Optional state tensors use the layouts above.
+
+## cce
+
+Supports ARCH35 (`dav-3510`) only via the fused FlashKDA CCE kernel (`K == 128`, `V == 128`, `chunk_size == 64`). Supports `BSND`, `BNSD`, `TND`, and `NTD` layouts, grouped Q/K heads (`HV % H == 0`), packed `cu_seqlens`, `state_v_first` in `{False, True}`, external log-decay gates, in-kernel `softplus` and bounded (`safe_gate=True`) gate activation, and per-chunk entering states (`output_h=True`, slot 10) for prefix-cache / chunked-prefill state tracking. Designed for fused inference: returns `(attn_out, final_state?, None, ..., h?)` and rejects requests for backward-only training intermediates (`output_gk/w/u/qg/kg/v_new=True`); slots 3 and 4 (`aqk_out`, `akk_out`) are also `None`. The underlying `torch.ops.cce.flash_kda_fwd{,_out}` operators also accept optional `output_h` (BF16 or FP32) and single-point FP32 boundary snapshot (`track_state` + `track_chunk_idx`).
 
 ## torch_native
 

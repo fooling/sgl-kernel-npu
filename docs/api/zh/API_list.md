@@ -61,7 +61,7 @@
 | [update_oe_token_table](operators/embedding/update_oe_token_table.md) | `ascendc`、`torch_native` |
 | [mapped_engram_gather](operators/embedding/mapped_engram_gather.md) | `triton`、`torch_native` |
 | [mlp_lightning_indexer](operators/indexer/mlp_lightning_indexer.md) | `ascendc`、`torch_native` |
-| [chunk_kda_fwd](operators/attention/kda/chunk_kda_fwd.md) | `ascendc`, `torch_native` |
+| [chunk_kda_fwd](operators/attention/kda/chunk_kda_fwd.md) | `ascendc`, `cce`（ARCH35）, `torch_native` |
 | [chunk_fwd_o](operators/attention/gdn/chunk_o.md) | `triton`, `torch_native` |
 | [transfer_kv_dim_exchange](operators/data_move/transfer_kv_dim_exchange.md) | `aclrt`, `torch_native` |
 | [transfer_mamba_state](operators/data_move/transfer_mamba_state.md) | `aclrt`, `torch_native` |
